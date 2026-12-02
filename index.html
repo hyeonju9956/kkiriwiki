@@ -292,6 +292,7 @@ body.inner #nav{border-color:#6e6e6e;box-shadow:6px 6px 0 rgba(255,255,255,.05)}
 #nav .more:hover{color:var(--fg) !important}
 .capov{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
 .capov canvas{display:block;image-rendering:pixelated}
+.captt{position:absolute;left:50%;top:7%;transform:translateX(-50%);image-rendering:pixelated}
 .capl{position:absolute;left:0;right:0;text-align:center;font:12px/1 var(--f-mono);color:var(--dim)}
 
 .tbody form.ed{margin-top:18px}
@@ -341,6 +342,13 @@ h2.sec::before{content:'##';font:12px/1 var(--f-mono);color:var(--faint);margin-
 .pe .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
 @media (max-width:600px){ .pe .g2{grid-template-columns:1fr} }
 .tbody form.ed .lab .hint{font:11px var(--f-mono);margin-left:8px;color:var(--faint)}
+
+.toc[hidden]{display:none}
+.tbody .tag::before{content:''}
+.tbody .kv dt::after,.kv2 dt::after{content:''}
+.tbody form.ed .lab::before{content:''}
+.tbody form.ed .lab{font:700 15px/1.6 var(--f-px9);color:var(--dim)}
+.ptag{font:700 16px/1 var(--f-px) !important}
 </style>
 </head>
 <body>
@@ -601,7 +609,7 @@ function hhmm(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')
 function setBar(kind){
   const el=$('#bar'); VK=(kind==='home')?'home':(kind==='x'?'inner':'plain');
   if(!U||!P||!P.name){ el.innerHTML='<span class="logo">KKIRI WIKI</span><span></span>'; return; }
-  const left=kind==='x'?'<a href="#home" aria-label="트리로 돌아가기">← '+esc(GRP?GRP.name:'트리')+'</a>':(GRP&&kind==='home'?'<a class="ptag" href="#groups" aria-label="무리 바꾸기"><span class="u">kkiri</span>@'+esc(GRP.name)+':~$<i class="blk"></i></a>':'<span class="logo">KKIRI WIKI</span>');
+  const left=kind==='x'?'<a href="#home" aria-label="트리로 돌아가기">← '+esc(GRP?GRP.name:'트리')+'</a>':(GRP&&kind==='home'?'<a class="ptag" href="#groups" aria-label="무리 바꾸기">'+esc(GRP.name)+'<i class="blk"></i></a>':'<span class="logo">KKIRI WIKI</span>');
   el.innerHTML=left+'<span class="r"><span id="clk" aria-hidden="true">'+hhmm()+'</span><button type="button" class="navbtn" data-act="navtoggle" aria-label="목차 열기">목차</button><a href="#me" aria-label="내 정보">@'+esc(myName())+'</a></span>';
 }
 setInterval(()=>{ const c=document.getElementById('clk'); if(c) c.textContent=hhmm(); },20000);
@@ -736,7 +744,7 @@ const NAV_MAIN=[
   {to:'list-event',label:'에피소드',cnt:()=>docsArr().filter(d=>d.type==='event').length}
 ];
 const NAV_MORE=[
-  {to:'edit-new',label:'새 글'},{to:'recent',label:'최근'},{to:'random',label:'랜덤'},{to:'invite',label:'초대'},{to:'year',label:'결산'},{to:'groups',label:'무리'},{to:'me',label:'나'}
+  {to:'edit-new',label:'새 글'},{to:'recent',label:'최근'},{to:'random',label:'랜덤'}
 ];
 function navHTML(){
   const h=location.hash.slice(1), open=MORE||NAV_MORE.some(n=>n.to===h);
@@ -744,11 +752,11 @@ function navHTML(){
   return '<ol class="toc main">'+NAV_MAIN.map((n,i)=>li(n,i)).join('')+'</ol><button type="button" class="more" data-act="more" aria-expanded="'+open+'">'+(open?'－ 접기':'＋ 더보기')+'</button><ol class="toc extra"'+(open?'':' hidden')+'>'+NAV_MORE.map(n=>li(n,null)).join('')+'</ol>';
 }
 function renderNav(){
-  $('#nav').innerHTML='<span class="logo">KKIRI WIKI</span><a class="gname" href="#home">'+esc(GRP.name)+'</a><p class="toc-t">$ ls</p>'+navHTML();
+  $('#nav').innerHTML='<span class="logo">KKIRI WIKI</span><a class="gname" href="#home">'+esc(GRP.name)+'</a><p class="toc-t">목차</p>'+navHTML();
 }
 function termPath(){
   const h=decodeURIComponent(location.hash.slice(1)), i=h.indexOf('-'), k=i<0?h:h.slice(0,i), a=i<0?'':h.slice(i+1), d=DOCS[a], t=d?d.title:'';
-  return ({list:'~/'+(a==='event'?'에피소드':'프로필')+'/',doc:d&&d.type==='person'?'~/profiles/'+t+'.profile':'~/docs/'+t+'.md',edit:a==='new'?'~/new.md':'~/docs/'+t+'.md',hist:'~/docs/'+t+'.log',recent:'~/recent.log',invite:'~/invite',year:'~/capsule/'+new Date().getFullYear(),search:'~/search',me:'~/me'})[k]||'~/';
+  return ({list:a==='event'?'에피소드':'프로필',doc:t,edit:a==='new'?'새 글':t+' 편집',hist:t+' 기록',recent:'최근',invite:'초대',year:'결산',search:'검색',me:'나'})[k]||'';
 }
 function afterRender(keep){
   if(!keep) document.body.classList.remove('navopen');
@@ -758,7 +766,7 @@ function afterRender(keep){
   $('#view').className=inner?'panel':'';
   if(inner){
     renderNav(); const v=$('#view');
-    if(!v.querySelector(':scope>.tbar')) v.innerHTML='<div class="tbar"><span class="tt">■ <b>kkiri</b>@'+esc(GRP.name)+':'+esc(termPath())+'</span><i aria-hidden="true"></i><a href="#home" aria-label="닫기, 트리로 돌아가기">[×]</a></div><div class="tbody">'+v.innerHTML+'</div>';
+    if(!v.querySelector(':scope>.tbar')) v.innerHTML='<div class="tbar"><span class="tt">■ <b>'+esc(GRP.name)+'</b> › '+esc(termPath())+'</span><i aria-hidden="true"></i><a href="#home" aria-label="닫기, 트리로 돌아가기">[×]</a></div><div class="tbody">'+v.innerHTML+'</div>';
     if(!keep){ void v.offsetWidth; v.classList.add('opening'); }
   }
   paintPhotos();
@@ -824,17 +832,16 @@ function logTime(t){ const d=new Date(t), n=new Date(); return (d.toDateString()
 function viewHome(){
   setBar('home');
   const ds=docsArr(), rv=recent(), ok=DOCS_READY, mem=Object.keys(GRP.members||{}).length, nP=ds.filter(d=>d.type==='person').length, nE=ds.filter(d=>d.type==='event').length;
-  const pr='<b>kkiri</b>@'+esc(GRP.name)+':~$';
   const sys=[['KKIRI_WIKI','v1.0'],['GROUP',esc(GRP.name)],['CAPSULE',new Date().getFullYear()+' · 봉인까지 D-'+ddayN()],['MEMBERS',mem+'명'],['DOCUMENTS',ok?ds.length+'개':'…'],['REVISIONS',ok?rv.length+'회':'…'],['LAST SYNC',ok&&rv[0]?ago(rv[0].rev.at):'…']];
   const log=rv.slice(0,5).map(x=>'<li>['+logTime(x.rev.at)+'] <b>'+esc(who(x.doc,x.rev))+'</b> '+(x.rev.n===1?'+':'~')+' <a href="#doc-'+x.doc.id+'">'+esc(x.doc.title)+'</a></li>').join('');
   $('#view').innerHTML='<h1 class="sr">'+esc(GRP.name)+'</h1><section class="stage"><div id="treeslot" class="slot tall" role="img" aria-label="우리끼리 이야기로 짠 크리스마스 트리"></div>'+
-    '<aside class="sys" aria-label="시스템 정보"><span class="hd">$ sysinfo</span><dl>'+sys.map((r,i)=>'<dt style="--i:'+i+'">'+r[0]+'</dt><dd style="--i:'+i+'">'+r[1]+'</dd>').join('')+'</dl></aside>'+
-    '<nav class="console" aria-label="메뉴"><div><p class="ps">'+pr+' ls</p><ul class="dirs">'+
-      '<li><a href="#list-person"><span class="nn">01</span><span class="nm">프로필</span><span class="sl">/</span><span class="ld"></span><span class="ct">'+(ok?nP:'')+'</span></a></li>'+
-      '<li><a href="#list-event"><span class="nn">02</span><span class="nm">에피소드</span><span class="sl">/</span><span class="ld"></span><span class="ct">'+(ok?nE:'')+'</span></a></li></ul>'+
-      '<p class="ps">'+pr+' run</p><div class="acts2"><a href="#edit-new">새 글</a><a href="#recent">최근</a><a href="#invite">초대</a><a href="#me">나</a></div>'+
-      '<form class="cmd" data-form="cmd" role="search"><span class="ps" aria-hidden="true">'+pr+'</span><label class="sr" for="cmd">문서 검색</label><input id="cmd" type="text" placeholder="검색어 입력" autocomplete="off" enterkeyhint="search"></form></div>'+
-      '<div><p class="ps">'+pr+' tail recent.log</p><ul class="log">'+(log||(ok?'<li>(기록 없음) 새 글로 첫 문서를 써 봐</li>':'<li>불러오는 중…</li>'))+'</ul></div></nav></section>';
+    '<aside class="sys" aria-label="시스템 정보"><span class="hd">sysinfo</span><dl>'+sys.map((r,i)=>'<dt style="--i:'+i+'">'+r[0]+'</dt><dd style="--i:'+i+'">'+r[1]+'</dd>').join('')+'</dl></aside>'+
+    '<nav class="console" aria-label="메뉴"><div><ul class="dirs">'+
+      '<li><a href="#list-person"><span class="nn">01</span><span class="nm">프로필</span><span class="ld"></span><span class="ct">'+(ok?nP:'')+'</span></a></li>'+
+      '<li><a href="#list-event"><span class="nn">02</span><span class="nm">에피소드</span><span class="ld"></span><span class="ct">'+(ok?nE:'')+'</span></a></li></ul>'+
+      '<div class="acts2"><a href="#edit-new">새 글</a><a href="#recent">최근</a><a href="#invite">초대</a><a href="#groups">무리</a><a href="#me">나</a></div>'+
+      '<form class="cmd" data-form="cmd" role="search"><span class="ps" aria-hidden="true">&gt;</span><label class="sr" for="cmd">문서 검색</label><input id="cmd" type="text" placeholder="검색어 입력" autocomplete="off" enterkeyhint="search"></form></div>'+
+      '<div><p class="ps">recent.log</p><ul class="log">'+(log||(ok?'<li>(기록 없음) 새 글로 첫 문서를 써 봐</li>':'<li>불러오는 중…</li>'))+'</ul></div></nav></section>';
 }
 
 
@@ -891,14 +898,14 @@ function personCard(d,n){
 }
 function viewListPerson(){
   setBar('x'); const arr=docsArr().filter(d=>d.type==='person').sort((a,b)=>a.title.localeCompare(b.title,'ko'));
-  $('#view').innerHTML='<p class="ps"><b>$</b> ls 프로필/</p><h1 class="t" style="margin-top:6px">프로필</h1>'+(DOCS_READY?'<p class="ps tot">total '+arr.length+'</p>':'')+(!DOCS_READY?loadingHTML():
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">프로필</h1>'+(DOCS_READY?'<p class="ps tot">'+arr.length+'개</p>':'')+(!DOCS_READY?loadingHTML():
     '<ul class="pgrid">'+arr.map(personCard).join('')+'<li style="--i:'+Math.min(arr.length,12)+'"><a class="pcard pnew" href="#edit-new" data-act="newtype" data-type="person"><span class="plus">+</span><span class="pn">새 프로필</span></a></li></ul>');
 }
 function viewPerson(d){
   const r=lastRev(d), f=PF(d), eps=eventsWith(d), L=x=>String(x||'').split('\n').map(t=>t.trim()).filter(Boolean);
-  const row=(k,v)=>'<dt>'+k+' =</dt><dd>'+(v?esc(v):'<span class="nil">—</span>')+'</dd>', nil='<p class="nil">아직 비어 있어요. 편집으로 채워 주세요.</p>';
+  const row=(k,v)=>'<dt>'+k+'</dt><dd>'+(v?esc(v):'<span class="nil">—</span>')+'</dd>', nil='<p class="nil">아직 비어 있어요. 편집으로 채워 주세요.</p>';
   const sec=(t,h)=>'<h2 class="sec">'+t+'</h2>'+h, qs=L(f.quotes), bs=L(f.bio);
-  $('#view').innerHTML='<p class="ps"><b>$</b> cat '+esc(d.title)+'.profile</p>'+
+  $('#view').innerHTML=''+
     '<div class="pp"><div class="pphoto">'+avatar(d,f,'big')+'</div><div class="ppinfo"><h1 class="t">'+esc(d.title)+'</h1><p class="ptags">'+((f.tags||[]).length?f.tags.map(t=>'#'+esc(t)).join(' '):'<span class="nil">#해시태그 없음</span>')+'</p>'+
     '<dl class="kv2">'+row('생일',f.birth)+row('MBTI',f.mbti)+row('국적',f.nation)+row('신체',f.phys)+row('학력',f.edu)+row('종교',f.religion)+'</dl></div></div>'+
     sec('소개',L(f.intro).length?'<div class="body">'+L(f.intro).map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>':nil)+
@@ -911,7 +918,7 @@ function viewPerson(d){
 function viewEditPerson(d,isNew,dr){
   const f=d?PF(d):{tags:[],ph:''}, v=k=>esc(f[k]||'');
   const inp=(id,lab,val,ph,max)=>'<div><label class="lab" for="f-'+id+'">'+lab+'</label><input id="f-'+id+'" type="text" maxlength="'+(max||40)+'" value="'+val+'" placeholder="'+(ph||'')+'" autocomplete="off"></div>';
-  $('#view').innerHTML='<p class="ps"><b>$</b> '+(isNew?'touch new.profile':'vim '+esc(d.title)+'.profile')+'</p><h1 class="t" style="margin-top:6px">'+(isNew?'새 프로필':esc(d.title))+'</h1><p class="meta">프로필은 익명으로 저장돼요. 누구나 고칠 수 있어요.</p>'+
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">'+(isNew?'새 프로필':esc(d.title))+'</h1><p class="meta">프로필은 익명으로 저장돼요. 누구나 고칠 수 있어요.</p>'+
   '<form class="ed pe" data-form="edit" data-kind="person" data-id="'+(isNew?'new':d.id)+'" novalidate>'+
     '<input type="hidden" name="type" value="person"><input type="hidden" id="f-ph" value="'+esc(f.ph||'')+'">'+
     '<div class="phrow">'+avatar(d||{title:dr.title},f,'big','ph-prev')+'<div class="phbtn"><label class="cmdlab" for="f-file">사진 올리기</label><input id="f-file" type="file" accept="image/*" class="sr"><button type="button" class="cmdlab" data-act="phclear">지우기</button><p class="hint">사진은 도트 비트맵으로 자동 변환돼요. 없으면 이름으로 캐릭터가 만들어져요.</p></div></div>'+
@@ -949,7 +956,7 @@ function viewList(type){
   if(type==='person') return viewListPerson();
   setBar('x'); const label=type==='person'?'프로필':'에피소드';
   const arr=docsArr().filter(d=>d.type===type).sort((a,b)=>a.title.localeCompare(b.title,'ko'));
-  $('#view').innerHTML='<p class="ps"><b>$</b> ls -l '+label+'/</p><h1 class="t" style="margin-top:6px">'+label+'</h1>'+(DOCS_READY?'<p class="ps tot">total '+arr.length+'</p>':'')+(!DOCS_READY?loadingHTML():
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">'+label+'</h1>'+(DOCS_READY?'<p class="ps tot">'+arr.length+'개</p>':'')+(!DOCS_READY?loadingHTML():
     (arr.length?'<ul class="lines">'+arr.map((d,n)=>{ const p=infoPairs(d.revs[0].info), f=type==='person'?(p.find(x=>x[0]==='별명')||p[0]):(p.find(x=>x[0]==='날짜')||p[0]);
       return '<li style="--i:'+Math.min(n,14)+'"><a class="row" data-n="'+rowN(n)+'" href="#doc-'+d.id+'"><b>'+esc(d.title)+'</b><span class="tm">'+ago(lastRev(d).at)+'</span><span class="m">└ '+(f?esc(f[1]):'—')+'</span></a></li>'; }).join('')+'</ul>':
       '<div class="empty"><p>아직 '+label+' 문서가 없어요.</p><button type="button" class="cmdbtn" data-act="newtype" data-type="'+type+'">&gt; 첫 '+label+' 쓰기</button></div>'))+
@@ -957,13 +964,13 @@ function viewList(type){
 }
 function viewRecent(){
   setBar('x'); const rv=recent(60);
-  $('#view').innerHTML='<p class="ps"><b>$</b> tail -n 60 recent.log</p><h1 class="t" style="margin-top:6px">최근</h1>'+(!DOCS_READY?loadingHTML():
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">최근</h1>'+(!DOCS_READY?loadingHTML():
     (rv.length?'<ul class="lines">'+rv.map((x,n)=>'<li style="--i:'+Math.min(n,14)+'"><a class="row" data-n="'+rowN(n)+'" href="#doc-'+x.doc.id+'"><b>'+esc(x.doc.title)+'</b><span class="d">'+(x.delta>=0?'+':'')+x.delta+'자</span><span class="m">'+ago(x.rev.at)+' · '+esc(who(x.doc,x.rev))+' · '+esc(x.rev.summary||'')+'</span></a></li>').join('')+'</ul>':'<div class="empty"><p>아직 기록이 없어요.</p></div>'));
 }
 function viewSearch(){
   setBar('x'); const q=Q.trim();
   const res=q?docsArr().filter(d=>d.title.indexOf(q)>=0||lastRev(d).body.indexOf(q)>=0):[];
-  $('#view').innerHTML='<p class="ps"><b>$</b> grep -r</p><h1 class="t" style="margin-top:6px">“'+esc(q)+'”</h1><p class="meta">'+res.length+'개</p>'+
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">“'+esc(q)+'”</h1><p class="meta">'+res.length+'개</p>'+
     (res.length?'<ul class="lines">'+res.map((d,n)=>'<li style="--i:'+Math.min(n,14)+'"><a class="row" data-n="'+rowN(n)+'" href="#doc-'+d.id+'"><b>'+esc(d.title)+'</b><span class="m">'+(d.type==='person'?'프로필':'에피소드')+' · 수정 '+ago(lastRev(d).at)+'</span></a></li>').join('')+'</ul>':
     '<div class="empty"><p>찾는 문서가 없어요.</p><button type="button" class="cmdbtn" data-act="newlink" data-title="'+esc(q)+'">&gt; “'+esc(q)+'” 쓰기</button></div>');
 }
@@ -975,7 +982,7 @@ function viewDoc(id){
   if(d.type==='person') return viewPerson(d);
   const r=lastRev(d), author=nm(d.revs[0].by,d.revs[0].name), editors=[...new Set(d.revs.slice(1).map(x=>nm(x.by,x.name)))];
   const back=docsArr().filter(x=>x.id!==d.id&&lastRev(x).body.indexOf('[['+d.title+']]')>=0);
-  $('#view').innerHTML='<p class="ps"><b>$</b> cat '+esc(d.title)+'.md</p><span class="tag">'+(d.type==='person'?'프로필':'에피소드')+'</span><h1 class="t" style="margin-top:12px">'+esc(d.title)+'</h1>'+
+  $('#view').innerHTML='<span class="tag">'+(d.type==='person'?'프로필':'에피소드')+'</span><h1 class="t" style="margin-top:12px">'+esc(d.title)+'</h1>'+
     '<p class="meta">쓴 사람 <b>'+esc(author)+'</b> · 수정한 사람 <b>'+(editors.length?editors.map(esc).join(', '):'없음')+'</b></p><p class="meta">마지막 수정 '+ago(r.at)+' · '+esc(nm(r.by,r.name))+' · 판 '+r.n+'</p>'+
     kvHTML(r.info)+'<div class="body">'+renderBody(r.body)+'</div>'+
     (back.length?'<p class="back">이 문서를 가리키는 문서 · '+back.map(x=>'<a class="wl" href="#doc-'+x.id+'">'+esc(x.title)+'</a>').join(', ')+'</p>':'')+
@@ -984,7 +991,7 @@ function viewDoc(id){
 function viewHist(id){
   const d=DOCS[id]; if(!d) return notFound(); setBar('x');
   const revs=d.revs.slice().reverse();
-  $('#view').innerHTML='<p class="ps"><b>$</b> git log</p><h1 class="t" style="margin-top:6px">'+esc(d.title)+'</h1><p class="meta"><a class="wl" href="#doc-'+d.id+'">문서로</a></p><ul class="lines">'+revs.map((r,i)=>{
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">'+esc(d.title)+'</h1><p class="meta"><a class="wl" href="#doc-'+d.id+'">문서로</a></p><ul class="lines">'+revs.map((r,i)=>{
     const idx=d.revs.findIndex(x=>x.n===r.n), dl=r.body.length-(idx?d.revs[idx-1].body.length:0);
     return '<li style="padding:12px 2px"><div style="display:flex;justify-content:space-between;gap:12px"><b class="px" style="font-weight:400;font-size:18px">판 '+r.n+(i===0?' · 최신':'')+'</b><span class="d">'+(dl>=0?'+':'')+dl+'자</span></div><p class="meta">'+fmtDate(r.at)+' · '+esc(who(d,r))+' · '+esc(r.summary||'요약 없음')+'</p>'+
       '<div class="acts" style="margin-top:2px"><button type="button" data-act="revview" data-n="'+r.n+'">내용</button>'+(i===0?'':'<button type="button" data-act="revert" data-id="'+d.id+'" data-n="'+r.n+'">이 판으로 되돌리기</button>')+'</div><div class="pre" id="rv-'+r.n+'" hidden></div></li>'; }).join('')+'</ul>';
@@ -998,13 +1005,13 @@ function viewEdit(arg){
   const last=d?lastRev(d):null, dr=isNew?(draft||{title:'',type:'event'}):null; draft=null;
   const type=d?d.type:dr.type, info=d?last.info:INFO_TPL[type];
   if(type==='person') return viewEditPerson(d,isNew,dr);
-  $('#view').innerHTML='<p class="ps"><b>$</b> '+(isNew?'touch new.md':'vim '+esc(d.title)+'.md')+'</p><h1 class="t" style="margin-top:6px">'+(isNew?'새 문서 쓰기':esc(d.title))+'</h1>'+
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">'+(isNew?'새 문서 쓰기':esc(d.title))+'</h1>'+
   '<p class="meta">저장하면 “'+esc(myName())+'”이 쓴 글로 남아요.</p>'+
   '<form class="ed" data-form="edit" data-id="'+(isNew?'new':d.id)+'" novalidate>'+
     '<input type="hidden" name="type" value="'+type+'">'+
-    (isNew?'<label class="lab" for="f-title">title</label><input id="f-title" type="text" maxlength="30" value="'+esc(dr.title)+'" placeholder="예: 한강 라면 대참사" autocomplete="off">':'')+
-    '<label class="lab" for="f-info">info</label><textarea id="f-info" rows="3" spellcheck="false">'+esc(info)+'</textarea>'+
-    '<label class="lab" for="f-body">story</label><textarea id="f-body" rows="12" placeholder="우리끼리의 이야기를 적어 보세요. 다른 문서는 [[문서 제목]]으로 이어요.">'+esc(last?last.body:'')+'</textarea>'+
+    (isNew?'<label class="lab" for="f-title">제목</label><input id="f-title" type="text" maxlength="30" value="'+esc(dr.title)+'" placeholder="예: 한강 라면 대참사" autocomplete="off">':'')+
+    '<label class="lab" for="f-info">정보</label><textarea id="f-info" rows="3" spellcheck="false">'+esc(info)+'</textarea>'+
+    '<label class="lab" for="f-body">이야기</label><textarea id="f-body" rows="12" placeholder="우리끼리의 이야기를 적어 보세요. 다른 문서는 [[문서 제목]]으로 이어요.">'+esc(last?last.body:'')+'</textarea>'+
     '<p class="err" id="f-err" role="alert"></p>'+
     '<div class="acts" style="margin-top:6px"><button type="submit" id="f-save">저장</button><a href="'+(isNew?'#home':'#doc-'+d.id)+'">취소</a></div></form>';
 }
@@ -1034,7 +1041,7 @@ function activation(){ const s=new Set(); docsArr().forEach(d=>d.revs.forEach(r=
 /* ===== 화면: 초대 · 결산 · 나 ===== */
 function viewInvite(){
   setBar('x'); const url=location.href.split('#')[0]+'#join-'+GRP.code, mem=Object.entries(GRP.members||{});
-  $('#view').innerHTML='<p class="ps"><b>$</b> ./invite.sh</p><h1 class="t" style="margin-top:6px">친구 초대</h1><p class="lead">링크나 코드를 보내면 친구가 접속해서 이 무리에 합류해요.</p>'+
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">친구 초대</h1><p class="lead">링크나 코드를 보내면 친구가 접속해서 이 무리에 합류해요.</p>'+
     '<div class="code" aria-label="초대 코드 '+esc(GRP.code)+'">'+esc(GRP.code)+'</div>'+
     '<div style="display:flex;gap:12px;flex-wrap:wrap"><button type="button" class="cmdbtn" data-act="copylink">&gt; 링크 복사</button><button type="button" class="cmdbtn" data-act="copycode">&gt; 코드 복사</button></div>'+
     '<div class="field" style="margin-top:20px"><label class="sr" for="share-url">초대 링크</label><input id="share-url" type="text" readonly value="'+esc(url)+'"></div>'+
@@ -1056,7 +1063,7 @@ function viewYear(){
 }
 function viewMe(){
   setBar('x');
-  $('#view').innerHTML='<p class="ps"><b>$</b> whoami</p><h1 class="t" style="margin-top:6px">'+esc(myName())+'</h1><p class="meta">'+esc(U.email||'')+(MODE==='demo'?' · 체험 모드':'')+'</p>'+
+  $('#view').innerHTML='<h1 class="t" style="margin-top:6px">'+esc(myName())+'</h1><p class="meta">'+esc(U.email||'')+(MODE==='demo'?' · 체험 모드':'')+'</p>'+
     '<form data-form="rename" style="margin-top:24px;max-width:380px" novalidate><div class="field"><label class="lab" for="f-rn">이름 바꾸기</label><input id="f-rn" type="text" maxlength="10" value="'+esc(myName())+'"></div><p class="err" id="r-err" role="alert"></p><button type="submit" class="cmdbtn">&gt; 저장</button></form>'+
     '<div class="acts" style="margin-top:30px"><button type="button" data-act="go" data-to="groups">무리 바꾸기</button><button type="button" data-act="logout">로그아웃</button></div>';
 }
@@ -1193,17 +1200,21 @@ function buildSprite(){
   [16,46].forEach(fx=>[-12,-8,-4,4,8,12].forEach(o=>set(fx,Math.round(cy+o),[24,24,24])));
   return {W,H,px};
 }
+const DF={T:['11111','00100','00100','00100','00100','00100','00100'],I:['01110','00100','00100','00100','00100','00100','01110'],M:['10001','11011','10101','10101','10001','10001','10001'],E:['11111','10000','10000','11110','10000','10000','11111'],C:['01111','10000','10000','10000','10000','10000','01111'],A:['01110','10001','10001','11111','10001','10001','10001'],P:['11110','10001','10001','11110','10000','10000','10000'],S:['01111','10000','10000','01110','00001','00001','11110'],U:['10001','10001','10001','10001','10001','10001','01110'],L:['10000','10000','10000','10000','10000','10000','11111']};
+function dotText(str){ const pts=[]; let x=0; for(const ch of str){ if(ch===' '){ x+=3; continue; } const g=DF[ch]; if(!g) continue; g.forEach((row,y)=>{ for(let c=0;c<5;c++) if(row[c]==='1') pts.push([x+c,y]); }); x+=6; } return {pts,w:x-1,h:7}; }
 function capsuleOK(){ return !(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)&&!document.hidden; }
 function capsuleOpen(label,doRoute){
   if(!SPR) SPR=buildSprite();
   const P=innerWidth<600?4:5, bw=Math.ceil(innerWidth/P), bh=Math.ceil(innerHeight/P);
   const wrap=document.createElement('div'); wrap.className='capov'; wrap.setAttribute('aria-hidden','true');
   const cv=document.createElement('canvas'); cv.width=bw; cv.height=bh; cv.style.width=bw*P+'px'; cv.style.height=bh*P+'px'; wrap.appendChild(cv);
-  const cx=bw/2, cy=bh/2-3, lab=document.createElement('div'); lab.className='capl'; lab.style.top=Math.round((cy+SPR.H/2+3)*P)+'px'; lab.textContent='> open '+label; lab.style.opacity='0'; wrap.appendChild(lab);
+  const cx=bw/2, cy=bh/2-3, lab=document.createElement('div'); lab.className='capl'; lab.style.top=Math.round((cy+SPR.H/2+3)*P)+'px'; lab.textContent=label; lab.style.opacity='0'; wrap.appendChild(lab);
   document.body.appendChild(wrap); CAP.on=true;
   const ctx=cv.getContext('2d'), img=ctx.createImageData(bw,bh), d=img.data, lx=Math.min(bw-1,Math.max(0,LP.x/P)), ly=Math.min(bh-1,Math.max(0,LP.y/P)),
     maxD=Math.hypot(Math.max(lx,bw-lx),Math.max(ly,bh-ly)), TA=420,TB=480,TH=240,TO=860, END=TA+TB+TH+TO, soft=16,
     sp=[...Array(44)].map((_,i)=>({x:Math.sin(i*12.9898)*.5,s:.04+(i%7)*.012,ph:(i*0.618)%1}));
+  const TT=dotText('TIME CAPSULE'), tc=document.createElement('canvas'); tc.width=TT.w; tc.height=TT.h; tc.className='captt'; tc.style.width=TT.w*3+'px'; tc.style.height=TT.h*3+'px'; tc.style.opacity='0';
+  { const x2=tc.getContext('2d'); x2.fillStyle='#ececec'; TT.pts.forEach(q=>x2.fillRect(q[0],q[1],1,1)); } wrap.appendChild(tc);
   let routed=false, raf=0; const t0=performance.now();
   const finish=()=>{ if(!CAP.on) return; CAP.on=false; cancelAnimationFrame(raf); document.removeEventListener('pointerdown',finish,true); document.removeEventListener('keydown',finish,true); if(!routed){ routed=true; doRoute(); } wrap.remove(); };
   document.addEventListener('pointerdown',finish,true); document.addEventListener('keydown',finish,true); CAP.fin=finish;
@@ -1226,6 +1237,7 @@ function capsuleOpen(label,doRoute){
       const i=(y*bw+x)*4; d[i]=c[0]; d[i+1]=c[1]; d[i+2]=c[2]; d[i+3]=255;
     }
     ctx.putImageData(img,0,0);
+    tc.style.opacity=hw>0?'0':String(Math.min(1,Math.max(0,(t-TA*.7)/(TB*.8))));
     lab.style.opacity=(t>TA*.8&&t<to)?'1':'0';
     raf=requestAnimationFrame(step);
   };
@@ -1235,7 +1247,7 @@ function routeT(){
   if(CAP.on&&CAP.fin) CAP.fin();
   const h=decodeURIComponent(location.hash.slice(1)), k=h.split('-')[0];
   if(VK==='home'&&GRP&&U&&['list','recent','invite','year','search','doc','edit','hist'].includes(k)&&capsuleOK()){
-    const lb=termPath().replace(/^~\//,''); capsuleOpen(lb,()=>route());
+    capsuleOpen(termPath(),()=>route());
   } else route();
 }
 window.addEventListener('hashchange',()=>routeT());
